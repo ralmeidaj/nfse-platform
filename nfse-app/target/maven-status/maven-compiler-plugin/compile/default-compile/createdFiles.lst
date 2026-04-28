@@ -1,0 +1,4 @@
+br\com\nfse\app\config\JacksonConfig.class
+br\com\nfse\app\NfsePlatformApplication.class
+br\com\nfse\app\config\AsyncConfig.class
+br\com\nfse\app\config\OpenApiConfig.class

@@ -1,0 +1,6 @@
+br\com\nfse\govbr\client\GovBrNfseClient.class
+br\com\nfse\govbr\xml\XmlSigningService.class
+br\com\nfse\govbr\client\MunicipioGovBrResponse.class
+br\com\nfse\govbr\client\GovBrNfseResponse.class
+br\com\nfse\govbr\client\MtlsWebClientFactory.class
+br\com\nfse\govbr\xml\AbrasafXmlBuilder.class

@@ -1,0 +1,184 @@
+package br.com.nfse.persistence.service;
+
+import br.com.nfse.core.dto.CancelNfseRequest;
+import br.com.nfse.core.dto.EmitirNfseRequest;
+import br.com.nfse.core.dto.NfseDto;
+import br.com.nfse.core.dto.NfseRequestDto;
+import br.com.nfse.core.exception.NfseException;
+import br.com.nfse.core.exception.PdfUnavailableException;
+import br.com.nfse.core.exception.ResourceNotFoundException;
+import br.com.nfse.core.port.GovBrNfsePort;
+import br.com.nfse.persistence.entity.NfseEntity;
+import br.com.nfse.persistence.entity.NfseRequestEntity;
+import br.com.nfse.persistence.entity.NfseRequestStatus;
+import br.com.nfse.persistence.entity.TenantEntity;
+import br.com.nfse.persistence.repository.NfseRepository;
+import br.com.nfse.persistence.repository.NfseRequestRepository;
+import br.com.nfse.persistence.repository.TenantRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.OffsetDateTime;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class NfseRequestService {
+
+    private final NfseRequestRepository requestRepository;
+    private final NfseRepository nfseRepository;
+    private final TenantRepository tenantRepository;
+    private final NfseProcessor nfseProcessor;
+    private final CertificateService certificateService;
+    private final GovBrNfsePort govBrNfsePort;
+    private final ObjectMapper objectMapper;
+
+    @Value("${nfse.govbr.ambiente:HOMOLOGACAO}")
+    private String ambiente;
+
+    @Transactional
+    public NfseRequestDto submitRequest(UUID tenantId, EmitirNfseRequest request) {
+        TenantEntity tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant", tenantId.toString()));
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> payload = objectMapper.convertValue(request, Map.class);
+
+        NfseRequestEntity entity = NfseRequestEntity.builder()
+                .tenant(tenant)
+                .externalRef(request.externalRef())
+                .payload(payload)
+                .status(NfseRequestStatus.PENDING)
+                .build();
+        requestRepository.save(entity);
+
+        nfseProcessor.processAsync(entity.getId());
+
+        return toDto(entity, null);
+    }
+
+    @Transactional
+    public NfseRequestDto cancelar(UUID requestId, UUID tenantId, CancelNfseRequest cancelRequest) {
+        NfseRequestEntity request = requestRepository.findByIdAndTenantId(requestId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("NfseRequest", requestId.toString()));
+
+        if (request.getStatus() != NfseRequestStatus.ISSUED) {
+            throw new NfseException("INVALID_STATUS_FOR_CANCEL",
+                    "Apenas NFS-e com status ISSUED podem ser canceladas. Status atual: " + request.getStatus());
+        }
+
+        var nfse = nfseRepository.findByRequestId(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("Nfse", requestId.toString()));
+
+        @SuppressWarnings("unchecked")
+        String cnpjPrestador = (String) ((Map<String, Object>)
+                request.getPayload().get("prestador")).get("cnpj");
+
+        byte[] certContent = certificateService.getDecryptedCertificateContent(tenantId);
+        String certPassword = certificateService.getDecryptedCertificatePassword(tenantId);
+
+        GovBrNfsePort.NfseCancelamentoResult cancelResult = govBrNfsePort.cancelar(
+                nfse.getNfseNumber(), cnpjPrestador,
+                cancelRequest.motivo(), certContent, certPassword, ambiente);
+
+        OffsetDateTime now = OffsetDateTime.now();
+        nfse.setCancelledAt(now);
+        nfse.setCancellationMotivo(cancelRequest.motivo());
+        nfse.setCancellationXmlSigned(cancelResult.cancellationXmlSigned());
+        nfse.setGovbrCancellationResponse(cancelResult.govbrResponse());
+        nfseRepository.save(nfse);
+
+        request.setStatus(NfseRequestStatus.CANCELLED);
+        requestRepository.save(request);
+
+        return toDto(request, toNfseDto(nfse));
+    }
+
+    @Transactional(readOnly = true)
+    public NfseRequestDto findByIdAndTenant(UUID requestId, UUID tenantId) {
+        NfseRequestEntity entity = requestRepository.findByIdAndTenantId(requestId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("NfseRequest", requestId.toString()));
+        NfseDto nfseDto = nfseRepository.findByRequestId(requestId)
+                .map(this::toNfseDto)
+                .orElse(null);
+        return toDto(entity, nfseDto);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NfseRequestDto> listByTenant(UUID tenantId, OffsetDateTime start, OffsetDateTime end, Pageable pageable) {
+        return requestRepository.findByTenantIdAndCreatedAtBetween(tenantId, start, end, pageable)
+                .map(e -> toDto(e, null));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NfseDto> listEmitidas(UUID tenantId, OffsetDateTime start, OffsetDateTime end, Pageable pageable) {
+        return nfseRepository.findByTenantIdAndIssuedAtBetweenOrderByIssuedAtDesc(tenantId, start, end, pageable)
+                .map(this::toNfseDto);
+    }
+
+    @Transactional
+    public byte[] getPdfContent(UUID requestId, UUID tenantId) {
+        requestRepository.findByIdAndTenantId(requestId, tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("NfseRequest", requestId.toString()));
+
+        NfseEntity nfse = nfseRepository.findByRequestId(requestId).orElse(null);
+        if (nfse == null) return null;
+
+        if (nfse.getPdfContent() != null && nfse.getPdfContent().length > 0) {
+            return nfse.getPdfContent();
+        }
+
+        if (nfse.getPdfUrl() == null || nfse.getPdfUrl().isBlank()) {
+            return null;
+        }
+
+        try {
+            byte[] certContent = certificateService.getDecryptedCertificateContent(tenantId);
+            String certPassword = certificateService.getDecryptedCertificatePassword(tenantId);
+            byte[] pdf = govBrNfsePort.downloadPdf(nfse.getPdfUrl(), certContent, certPassword);
+            if (pdf != null && pdf.length > 0) {
+                nfse.setPdfContent(pdf);
+                nfseRepository.save(nfse);
+                return pdf;
+            }
+        } catch (Exception e) {
+            throw new PdfUnavailableException();
+        }
+
+        return null;
+    }
+
+    private NfseDto toNfseDto(NfseEntity n) {
+        return new NfseDto(
+                n.getId(),
+                n.getNfseNumber(),
+                n.getVerificationCode(),
+                n.getPdfUrl(),
+                n.getAmbiente(),
+                n.getIssuedAt(),
+                n.getGovbrEmissionResponse(),
+                n.getCancelledAt(),
+                n.getCancellationMotivo(),
+                n.getCancellationXmlSigned(),
+                n.getGovbrCancellationResponse()
+        );
+    }
+
+    private NfseRequestDto toDto(NfseRequestEntity e, NfseDto nfseDto) {
+        return new NfseRequestDto(
+                e.getId(),
+                e.getStatus().name(),
+                e.getExternalRef(),
+                nfseDto,
+                e.getErrorDetail(),
+                e.getCreatedAt(),
+                e.getUpdatedAt()
+        );
+    }
+}

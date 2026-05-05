@@ -12,5 +12,9 @@ public interface TenantRepository extends JpaRepository<TenantEntity, UUID> {
 
     Optional<TenantEntity> findByCnpj(String cnpj);
 
+    Optional<TenantEntity> findByUsername(String username);
+
     boolean existsByCnpj(String cnpj);
+
+    boolean existsByUsername(String username);
 }

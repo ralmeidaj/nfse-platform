@@ -1,13 +1,20 @@
 package br.com.nfse.api.controller;
 
+import br.com.nfse.core.dto.CertificateInfoDto;
 import br.com.nfse.core.dto.CreateTenantRequest;
 import br.com.nfse.core.dto.CreateTenantResponse;
+import br.com.nfse.core.dto.NfseRequestDto;
 import br.com.nfse.core.dto.TenantDto;
+import br.com.nfse.core.dto.UpdateTenantRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import br.com.nfse.persistence.service.CertificateService;
+import br.com.nfse.persistence.service.NfseRequestService;
 import br.com.nfse.persistence.service.TenantService;
+
+import java.time.OffsetDateTime;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,6 +37,7 @@ public class TenantController {
 
     private final TenantService tenantService;
     private final CertificateService certificateService;
+    private final NfseRequestService nfseRequestService;
 
     @GetMapping
     @Operation(summary = "Listar todos os tenants")
@@ -62,6 +70,12 @@ public class TenantController {
         ));
     }
 
+    @PutMapping("/{id}")
+    @Operation(summary = "Atualizar dados do cliente")
+    public TenantDto update(@PathVariable UUID id, @Valid @RequestBody UpdateTenantRequest request) {
+        return tenantService.update(id, request);
+    }
+
     @PutMapping("/{id}/webhook")
     @Operation(summary = "Registrar ou atualizar URL de webhook do tenant",
                description = "O secret gerado deve ser guardado para verificar a assinatura X-Nfse-Signature nas notificações")
@@ -75,6 +89,26 @@ public class TenantController {
                 "webhookSecret", secret,
                 "message", "Guarde o secret — use-o para verificar X-Nfse-Signature nas notificações"
         ));
+    }
+
+    @GetMapping("/{id}/nfse")
+    @Operation(summary = "Listar NFS-e de um tenant (visão admin)")
+    public Page<NfseRequestDto> listNfse(
+            @PathVariable UUID id,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime startDate,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime endDate,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return nfseRequestService.listByTenant(id, startDate, endDate,
+                PageRequest.of(page, size, Sort.by("createdAt").descending()));
+    }
+
+    @GetMapping("/{id}/certificate")
+    @Operation(summary = "Consultar certificado ativo do tenant")
+    public ResponseEntity<CertificateInfoDto> getCertificate(@PathVariable UUID id) {
+        return certificateService.getCertificateInfo(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.noContent().build());
     }
 
     @PostMapping("/{id}/certificate")

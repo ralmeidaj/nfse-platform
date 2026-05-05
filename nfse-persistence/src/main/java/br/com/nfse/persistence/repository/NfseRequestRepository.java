@@ -23,4 +23,7 @@ public interface NfseRequestRepository extends JpaRepository<NfseRequestEntity, 
 
     @Query("SELECT r FROM NfseRequestEntity r WHERE r.status = :#{T(br.com.nfse.persistence.entity.NfseRequestStatus).PENDING} AND r.attemptCount < 3 ORDER BY r.createdAt ASC")
     List<NfseRequestEntity> findPendingForProcessing(Pageable pageable);
+
+    @Query("SELECT r FROM NfseRequestEntity r WHERE r.status = :#{T(br.com.nfse.persistence.entity.NfseRequestStatus).PROCESSING} AND r.govbrProtocol IS NOT NULL ORDER BY r.updatedAt ASC")
+    List<NfseRequestEntity> findProcessingWithProtocol(Pageable pageable);
 }

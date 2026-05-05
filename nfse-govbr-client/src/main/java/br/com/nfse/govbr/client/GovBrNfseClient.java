@@ -9,13 +9,20 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.w3c.dom.Document;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.zip.GZIPOutputStream;
 
 @Service
 @RequiredArgsConstructor
@@ -36,23 +43,48 @@ public class GovBrNfseClient implements GovBrNfsePort {
     @Override
     public NfseEmissaoResult emitir(Map<String, Object> payload, byte[] certContent, String certPassword, String ambiente) {
         Document dps = xmlBuilder.buildDps(payload);
-        Document signed = xmlSigningService.sign(dps, certContent, certPassword);
-        String xmlSigned = xmlBuilder.toXmlString(signed);
+        Document dpsSigned = xmlSigningService.sign(dps, certContent, certPassword);
+        String xmlSigned = xmlBuilder.toXmlString(dpsSigned);
 
         String baseUrl = resolveBaseUrl(ambiente);
+        log.info("DPS XML gerado:\n{}", xmlSigned);
         log.debug("Enviando DPS para gov.br: ambiente={} url={}", ambiente, baseUrl);
 
-        String rawResponse = webClientFactory.create(certContent, certPassword)
-                .post()
-                .uri(baseUrl + "/nfse")
-                .contentType(MediaType.APPLICATION_XML)
-                .bodyValue(xmlSigned)
-                .retrieve()
-                .bodyToMono(String.class)
-                .block();
+        String dpsEncoded = gzipBase64(xmlSigned);
 
-        if (rawResponse == null || rawResponse.isBlank()) {
+        ResponseEntity<String> httpResponse;
+        try {
+            httpResponse = webClientFactory.create(certContent, certPassword)
+                    .post()
+                    .uri(baseUrl + "/nfse")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("Accept", "application/json")
+                    .bodyValue(Map.of("dpsXmlGZipB64", dpsEncoded))
+                    .retrieve()
+                    .toEntity(String.class)
+                    .block();
+        } catch (WebClientResponseException e) {
+            String body = e.getResponseBodyAsString();
+            log.error("Erro gov.br NFS-e HTTP {}: {}", e.getStatusCode().value(), body);
+            throw new IllegalStateException("gov.br NFS-e erro " + e.getStatusCode().value() + ": " + body, e);
+        }
+
+        if (httpResponse == null || httpResponse.getBody() == null || httpResponse.getBody().isBlank()) {
             throw new IllegalStateException("Resposta vazia da API gov.br NFS-e");
+        }
+
+        String rawResponse = httpResponse.getBody();
+        int statusCode = httpResponse.getStatusCode().value();
+
+        if (statusCode == 202) {
+            GovBrProtocolResponse proto;
+            try {
+                proto = objectMapper.readValue(rawResponse, GovBrProtocolResponse.class);
+            } catch (Exception e) {
+                throw new IllegalStateException("Erro ao deserializar protocolo assíncrono do gov.br: " + rawResponse, e);
+            }
+            log.info("NFS-e em processamento assíncrono no gov.br: protocolo={}", proto.protocolo());
+            return NfseEmissaoResult.async(xmlSigned, rawResponse, proto.protocolo());
         }
 
         GovBrNfseResponse response;
@@ -63,14 +95,48 @@ public class GovBrNfseClient implements GovBrNfsePort {
         }
 
         log.info("NFS-e emitida no gov.br: numero={}", response.numero());
+        return NfseEmissaoResult.sync(response.numero(), response.codigoVerificacao(), xmlSigned, response.urlDanfse(), rawResponse);
+    }
 
-        return new NfseEmissaoResult(
-                response.numero(),
-                response.codigoVerificacao(),
-                xmlSigned,
-                response.urlDanfse(),
-                rawResponse
-        );
+    @Override
+    public Optional<NfseEmissaoResult> consultarLote(String protocolo, byte[] certContent, String certPassword, String ambiente) {
+        String baseUrl = resolveBaseUrl(ambiente);
+        log.debug("Consultando lote gov.br: protocolo={}", protocolo);
+
+        String rawResponse = webClientFactory.create(certContent, certPassword)
+                .get()
+                .uri(baseUrl + "/lote-rps/" + protocolo)
+                .retrieve()
+                .bodyToMono(String.class)
+                .block();
+
+        if (rawResponse == null || rawResponse.isBlank()) {
+            return Optional.empty();
+        }
+
+        GovBrLoteStatusResponse lote;
+        try {
+            lote = objectMapper.readValue(rawResponse, GovBrLoteStatusResponse.class);
+        } catch (Exception e) {
+            throw new IllegalStateException("Erro ao deserializar status do lote gov.br: " + rawResponse, e);
+        }
+
+        if (lote.situacao() == null || "PROCESSANDO".equalsIgnoreCase(lote.situacao())) {
+            log.debug("Lote ainda em processamento no gov.br: protocolo={}", protocolo);
+            return Optional.empty();
+        }
+
+        if ("ERRO".equalsIgnoreCase(lote.situacao())) {
+            throw new IllegalStateException("Gov.br retornou erro para lote " + protocolo + ": " + lote.mensagem());
+        }
+
+        GovBrNfseResponse nfse = lote.nfse();
+        if (nfse == null) {
+            return Optional.empty();
+        }
+
+        log.info("Lote processado pelo gov.br: protocolo={} numero={}", protocolo, nfse.numero());
+        return Optional.of(NfseEmissaoResult.sync(nfse.numero(), nfse.codigoVerificacao(), null, nfse.urlDanfse(), rawResponse));
     }
 
     @Override
@@ -116,11 +182,11 @@ public class GovBrNfseClient implements GovBrNfsePort {
     }
 
     @Override
-    public List<MunicipioDto> listMunicipios(String ambiente) {
+    public List<MunicipioDto> listMunicipios(String ambiente, byte[] certContent, String certPassword) {
         String baseUrl = resolveBaseUrl(ambiente);
         log.debug("Consultando municípios habilitados no gov.br: ambiente={}", ambiente);
 
-        String raw = webClientFactory.createPublic()
+        String raw = webClientFactory.create(certContent, certPassword)
                 .get()
                 .uri(baseUrl + "/municipios")
                 .accept(MediaType.APPLICATION_JSON)
@@ -140,6 +206,18 @@ public class GovBrNfseClient implements GovBrNfsePort {
                     .toList();
         } catch (Exception e) {
             throw new IllegalStateException("Erro ao deserializar lista de municípios do gov.br", e);
+        }
+    }
+
+    private String gzipBase64(String xml) {
+        try {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            try (GZIPOutputStream gzip = new GZIPOutputStream(bos)) {
+                gzip.write(xml.getBytes(StandardCharsets.UTF_8));
+            }
+            return Base64.getEncoder().encodeToString(bos.toByteArray());
+        } catch (Exception e) {
+            throw new IllegalStateException("Erro ao compactar XML DPS", e);
         }
     }
 

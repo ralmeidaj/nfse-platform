@@ -1,0 +1,1 @@
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS op_simples_nacional VARCHAR(1) DEFAULT '1';

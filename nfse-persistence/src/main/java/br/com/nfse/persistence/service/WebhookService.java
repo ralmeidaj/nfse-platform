@@ -2,7 +2,9 @@ package br.com.nfse.persistence.service;
 
 import br.com.nfse.persistence.entity.NfseEntity;
 import br.com.nfse.persistence.entity.NfseRequestEntity;
+import br.com.nfse.persistence.entity.TenantEntity;
 import br.com.nfse.persistence.entity.WebhookLogEntity;
+import br.com.nfse.persistence.repository.TenantRepository;
 import br.com.nfse.persistence.repository.WebhookLogRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -30,10 +32,12 @@ import java.util.Map;
 public class WebhookService {
 
     private static final String EVENT_NFS_E_ISSUED    = "NFS_E_ISSUED";
+    private static final String EVENT_NFS_E_ERROR     = "NFS_E_ERROR";
     private static final String STATUS_DELIVERED      = "DELIVERED";
     private static final String STATUS_FAILED         = "FAILED";
 
     private final WebhookLogRepository webhookLogRepository;
+    private final TenantRepository tenantRepository;
     private final ObjectMapper objectMapper;
 
     private final HttpClient httpClient = HttpClient.newBuilder()
@@ -41,14 +45,35 @@ public class WebhookService {
             .build();
 
     @Transactional
+    public void notifyError(NfseRequestEntity request, String errorDetail) {
+        TenantEntity tenant = tenantRepository.findById(request.getTenant().getId()).orElse(null);
+        if (tenant == null || tenant.getWebhookUrl() == null || tenant.getWebhookUrl().isBlank()) return;
+
+        String payload = buildErrorPayload(request, errorDetail);
+
+        WebhookLogEntity entry = WebhookLogEntity.builder()
+                .tenant(tenant)
+                .nfseRequest(request)
+                .event(EVENT_NFS_E_ERROR)
+                .payload(payload)
+                .status("PENDING")
+                .attemptCount(0)
+                .build();
+        webhookLogRepository.save(entry);
+
+        attemptDelivery(entry, tenant.getWebhookUrl(), tenant.getWebhookSecret());
+        webhookLogRepository.save(entry);
+    }
+
+    @Transactional
     public void notifyIssued(NfseRequestEntity request, NfseEntity nfse) {
-        String webhookUrl = request.getTenant().getWebhookUrl();
-        if (webhookUrl == null || webhookUrl.isBlank()) return;
+        TenantEntity tenant = tenantRepository.findById(request.getTenant().getId()).orElse(null);
+        if (tenant == null || tenant.getWebhookUrl() == null || tenant.getWebhookUrl().isBlank()) return;
 
         String payload = buildPayload(request, nfse);
 
         WebhookLogEntity log = WebhookLogEntity.builder()
-                .tenant(request.getTenant())
+                .tenant(tenant)
                 .nfseRequest(request)
                 .event(EVENT_NFS_E_ISSUED)
                 .payload(payload)
@@ -57,7 +82,7 @@ public class WebhookService {
                 .build();
         webhookLogRepository.save(log);
 
-        attemptDelivery(log, webhookUrl, request.getTenant().getWebhookSecret());
+        attemptDelivery(log, tenant.getWebhookUrl(), tenant.getWebhookSecret());
         webhookLogRepository.save(log);
     }
 
@@ -110,6 +135,20 @@ public class WebhookService {
             entry.setStatus(STATUS_FAILED);
             entry.setErrorMessage(truncate(e.getMessage()));
             log.warn("Webhook falhou: deliveryId={} motivo={}", entry.getId(), e.getMessage());
+        }
+    }
+
+    private String buildErrorPayload(NfseRequestEntity request, String errorDetail) {
+        try {
+            Map<String, Object> payload = Map.of(
+                    "event",       EVENT_NFS_E_ERROR,
+                    "requestId",   request.getId().toString(),
+                    "externalRef", request.getExternalRef() != null ? request.getExternalRef() : "",
+                    "errorDetail", errorDetail != null ? errorDetail : ""
+            );
+            return objectMapper.writeValueAsString(payload);
+        } catch (Exception e) {
+            throw new IllegalStateException("Erro ao serializar payload de erro do webhook", e);
         }
     }
 

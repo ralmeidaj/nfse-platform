@@ -30,6 +30,9 @@ public class CertificateEntity {
     @Column(name = "password_encrypted", nullable = false)
     private String passwordEncrypted;
 
+    @Column(name = "subject_dn")
+    private String subjectDn;
+
     @Column(name = "valid_from", nullable = false)
     private LocalDate validFrom;
 

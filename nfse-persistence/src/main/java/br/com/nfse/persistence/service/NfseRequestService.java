@@ -38,6 +38,7 @@ public class NfseRequestService {
     private final CertificateService certificateService;
     private final GovBrNfsePort govBrNfsePort;
     private final ObjectMapper objectMapper;
+    private final EmailService emailService;
 
     @Value("${nfse.govbr.ambiente:HOMOLOGACAO}")
     private String ambiente;
@@ -49,6 +50,13 @@ public class NfseRequestService {
 
         @SuppressWarnings("unchecked")
         Map<String, Object> payload = objectMapper.convertValue(request, Map.class);
+
+        // Inject tenant's opSimpNac into prestador so the DPS builder uses the stored value
+        @SuppressWarnings("unchecked")
+        Map<String, Object> prestadorMap = (Map<String, Object>) payload.get("prestador");
+        if (prestadorMap != null && tenant.getOpSimpNac() != null) {
+            prestadorMap.put("opSimpNac", tenant.getOpSimpNac());
+        }
 
         NfseRequestEntity entity = NfseRequestEntity.builder()
                 .tenant(tenant)
@@ -97,7 +105,19 @@ public class NfseRequestService {
         request.setStatus(NfseRequestStatus.CANCELLED);
         requestRepository.save(request);
 
+        emailService.sendNfseCancelled(request.getTenant().getEmail(), nfse.getNfseNumber(), requestId);
+
         return toDto(request, toNfseDto(nfse));
+    }
+
+    @Transactional(readOnly = true)
+    public NfseRequestDto findById(UUID requestId) {
+        NfseRequestEntity entity = requestRepository.findById(requestId)
+                .orElseThrow(() -> new ResourceNotFoundException("NfseRequest", requestId.toString()));
+        NfseDto nfseDto = nfseRepository.findByRequestId(requestId)
+                .map(this::toNfseDto)
+                .orElse(null);
+        return toDto(entity, nfseDto);
     }
 
     @Transactional(readOnly = true)

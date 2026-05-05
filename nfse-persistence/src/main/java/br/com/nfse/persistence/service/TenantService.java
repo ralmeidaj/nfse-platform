@@ -3,6 +3,7 @@ package br.com.nfse.persistence.service;
 import br.com.nfse.core.dto.CreateTenantRequest;
 import br.com.nfse.core.dto.CreateTenantResponse;
 import br.com.nfse.core.dto.TenantDto;
+import br.com.nfse.core.dto.UpdateTenantRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import br.com.nfse.core.exception.NfseException;
@@ -11,6 +12,7 @@ import br.com.nfse.persistence.entity.TenantEntity;
 import br.com.nfse.persistence.entity.TenantStatus;
 import br.com.nfse.persistence.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,22 +28,68 @@ import java.util.UUID;
 public class TenantService {
 
     private final TenantRepository tenantRepository;
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Transactional
     public CreateTenantResponse create(CreateTenantRequest request) {
         if (tenantRepository.existsByCnpj(request.cnpj())) {
             throw new NfseException("CNPJ_ALREADY_EXISTS", "CNPJ já cadastrado: " + request.cnpj());
         }
+        if (tenantRepository.existsByUsername(request.username())) {
+            throw new NfseException("USERNAME_ALREADY_EXISTS", "Usuário já cadastrado: " + request.username());
+        }
         String rawApiKey = generateApiKey();
         TenantEntity entity = TenantEntity.builder()
                 .name(request.name())
                 .cnpj(request.cnpj())
+                .nomeFantasia(request.nomeFantasia())
+                .email(request.email())
+                .codigoMunicipio(request.codigoMunicipio())
+                .opSimpNac(request.opSimpNac() != null ? request.opSimpNac() : "1")
                 .apiKeyHash(hashApiKey(rawApiKey))
                 .plan(request.plan() != null ? request.plan() : "BASIC")
                 .status(TenantStatus.ACTIVE)
+                .username(request.username())
+                .passwordHash(passwordEncoder.encode(request.password()))
                 .build();
         tenantRepository.save(entity);
         return new CreateTenantResponse(toDto(entity), rawApiKey);
+    }
+
+    @Transactional(readOnly = true)
+    public TenantEntity findByCredentials(String username, String password) {
+        TenantEntity tenant = tenantRepository.findByUsername(username)
+                .orElseThrow(() -> new NfseException("INVALID_CREDENTIALS", "Usuário ou senha inválidos"));
+        if (!passwordEncoder.matches(password, tenant.getPasswordHash())) {
+            throw new NfseException("INVALID_CREDENTIALS", "Usuário ou senha inválidos");
+        }
+        return tenant;
+    }
+
+    @Transactional
+    public TenantDto update(UUID tenantId, UpdateTenantRequest request) {
+        TenantEntity entity = findEntityById(tenantId);
+
+        if (!java.util.Objects.equals(request.username(), entity.getUsername())
+                && tenantRepository.existsByUsername(request.username())) {
+            throw new NfseException("USERNAME_ALREADY_EXISTS", "Usuário já cadastrado: " + request.username());
+        }
+
+        entity.setName(request.name());
+        entity.setNomeFantasia(request.nomeFantasia());
+        entity.setEmail(request.email());
+        entity.setCodigoMunicipio(request.codigoMunicipio());
+        entity.setOpSimpNac(request.opSimpNac() != null ? request.opSimpNac() : "1");
+        entity.setPlan(request.plan());
+        entity.setStatus(TenantStatus.valueOf(request.status()));
+        entity.setUsername(request.username());
+
+        if (request.newPassword() != null && !request.newPassword().isBlank()) {
+            entity.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        }
+
+        tenantRepository.save(entity);
+        return toDto(entity);
     }
 
     @Transactional
@@ -114,6 +162,8 @@ public class TenantService {
 
     private TenantDto toDto(TenantEntity e) {
         return new TenantDto(e.getId(), e.getName(), e.getCnpj(),
-                e.getStatus().name(), e.getPlan(), e.getCreatedAt(), e.getWebhookUrl());
+                e.getStatus().name(), e.getPlan(), e.getCreatedAt(), e.getWebhookUrl(),
+                e.getUsername(), e.getNomeFantasia(), e.getEmail(), e.getCodigoMunicipio(),
+                e.getOpSimpNac() != null ? e.getOpSimpNac() : "1");
     }
 }

@@ -11,6 +11,24 @@ public record CreateTenantRequest(
         @NotBlank @Pattern(regexp = "\\d{14}", message = "CNPJ deve conter 14 dígitos numéricos")
         String cnpj,
 
+        @Size(max = 255)
+        String nomeFantasia,
+
         @Size(max = 50)
-        String plan
+        String plan,
+
+        @NotBlank @Size(min = 3, max = 100)
+        String username,
+
+        @NotBlank @Size(min = 8, max = 100)
+        String password,
+
+        @Size(max = 255)
+        String email,
+
+        @Size(max = 9)
+        String codigoMunicipio,
+
+        @Pattern(regexp = "[123]", message = "opSimpNac deve ser 1 (Simples Nacional), 2 (Não optante) ou 3 (MEI)")
+        String opSimpNac
 ) {}

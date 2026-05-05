@@ -10,5 +10,10 @@ public record TenantDto(
         String status,
         String plan,
         OffsetDateTime createdAt,
-        String webhookUrl
+        String webhookUrl,
+        String username,
+        String nomeFantasia,
+        String email,
+        String codigoMunicipio,
+        String opSimpNac
 ) {}

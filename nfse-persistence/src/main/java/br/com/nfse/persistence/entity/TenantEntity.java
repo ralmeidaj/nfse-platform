@@ -47,6 +47,24 @@ public class TenantEntity {
     @Column(name = "webhook_secret", length = 64)
     private String webhookSecret;
 
+    @Column(name = "nome_fantasia")
+    private String nomeFantasia;
+
+    @Column(name = "username", unique = true, length = 100)
+    private String username;
+
+    @Column(name = "password_hash", length = 60)
+    private String passwordHash;
+
+    @Column(name = "email")
+    private String email;
+
+    @Column(name = "codigo_municipio", length = 9)
+    private String codigoMunicipio;
+
+    @Column(name = "op_simples_nacional", length = 1)
+    private String opSimpNac;
+
     @PrePersist
     void prePersist() {
         createdAt = OffsetDateTime.now();

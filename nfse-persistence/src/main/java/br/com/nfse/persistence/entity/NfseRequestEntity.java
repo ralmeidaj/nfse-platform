@@ -40,6 +40,12 @@ public class NfseRequestEntity {
     @Column(name = "error_detail", columnDefinition = "TEXT")
     private String errorDetail;
 
+    @Column(name = "govbr_protocol", length = 100)
+    private String govbrProtocol;
+
+    @Column(name = "govbr_xml_signed", columnDefinition = "TEXT")
+    private String govbrXmlSigned;
+
     @Column(name = "attempt_count", nullable = false)
     private short attemptCount;
 

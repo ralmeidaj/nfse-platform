@@ -34,10 +34,11 @@ public class XmlSigningService {
 
             XMLSignatureFactory fac = XMLSignatureFactory.getInstance("DOM");
 
-            // Reference to the element with Id="DPS..."
-            String refUri = "#" + doc.getDocumentElement()
-                    .getElementsByTagNameNS("*", "infDPS").item(0)
-                    .getAttributes().getNamedItem("Id").getNodeValue();
+            // Register the Id attribute so getElementById() can resolve the reference
+            org.w3c.dom.Element infDpsEl = (org.w3c.dom.Element) doc.getDocumentElement()
+                    .getElementsByTagNameNS("*", "infDPS").item(0);
+            String refUri = "#" + infDpsEl.getAttribute("Id");
+            infDpsEl.setIdAttribute("Id", true);
 
             Reference ref = fac.newReference(
                     refUri,

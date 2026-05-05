@@ -1,5 +1,6 @@
 package br.com.nfse.persistence.service;
 
+import br.com.nfse.core.dto.CertificateInfoDto;
 import br.com.nfse.core.exception.NfseException;
 import br.com.nfse.core.exception.ResourceNotFoundException;
 import br.com.nfse.core.service.CertificateEncryptionService;
@@ -49,10 +50,18 @@ public class CertificateService {
                 .tenant(tenant)
                 .contentEncrypted(encryptionService.encrypt(pkcs12Bytes))
                 .passwordEncrypted(encryptionService.encryptPassword(password))
+                .subjectDn(cert.getSubjectX500Principal().getName())
                 .validFrom(validFrom)
                 .validUntil(validUntil)
                 .build();
         certificateRepository.save(entity);
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Optional<CertificateInfoDto> getCertificateInfo(UUID tenantId) {
+        return certificateRepository
+                .findFirstByTenantIdAndActiveTrueOrderByCreatedAtDesc(tenantId)
+                .map(e -> new CertificateInfoDto(e.getId(), e.getSubjectDn(), e.getValidFrom(), e.getValidUntil(), e.getCreatedAt()));
     }
 
     @Transactional(readOnly = true)

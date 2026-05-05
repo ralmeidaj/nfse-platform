@@ -23,6 +23,17 @@ spring:
     enabled: true
     locations: classpath:db/migration
 
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+    test-connection: false
+
   servlet:
     multipart:
       max-file-size: 5MB
@@ -53,15 +64,26 @@ nfse:
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:admin123}
+  jwt:
+    secret: ${JWT_SECRET:c2VjcmV0S2V5Rm9yTmZzZVBsYXRmb3JtMTIzNDU2Nzg=}
+    expiration-seconds: ${JWT_EXPIRATION:86400}
   security:
     cert-encryption-key: ${CERT_ENCRYPTION_KEY}
   govbr:
     ambiente: ${GOVBR_AMBIENTE:HOMOLOGACAO}
     url:
-      homologacao: https://adn.producaorestrita.nfse.gov.br
-      producao: https://adn.nfse.gov.br
+      homologacao: https://sefin.producaorestrita.nfse.gov.br/SefinNacional
+      producao: https://sefin.nfse.gov.br/SefinNacional
   processor:
     retry-delay-ms: 60000
+    status-check-delay-ms: 300000
+    status-check-max-attempts: 10
+  schedule:
+    submit-cron: "0 0 7 * * *"
+    check-delay-ms: 300000
+  municipios:
+    cache-enabled: false
+    cache-refresh-ms: 86400000
 
 logging:
   level:

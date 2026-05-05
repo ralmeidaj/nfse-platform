@@ -7,6 +7,7 @@ import br.com.nfse.persistence.entity.NfseRequestEntity;
 import br.com.nfse.persistence.entity.NfseRequestStatus;
 import br.com.nfse.persistence.repository.NfseRepository;
 import br.com.nfse.persistence.repository.NfseRequestRepository;
+import br.com.nfse.persistence.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,9 +28,11 @@ public class NfseProcessor {
 
     private final NfseRequestRepository requestRepository;
     private final NfseRepository nfseRepository;
+    private final TenantRepository tenantRepository;
     private final CertificateService certificateService;
     private final GovBrNfsePort govBrNfsePort;
     private final WebhookService webhookService;
+    private final EmailService emailService;
 
     @Value("${nfse.govbr.ambiente:HOMOLOGACAO}")
     private String ambiente;
@@ -79,43 +82,70 @@ public class NfseProcessor {
         request.setAttemptCount((short) (request.getAttemptCount() + 1));
         requestRepository.save(request);
 
+        UUID tenantId = request.getTenant().getId();
+        String tenantEmail = tenantRepository.findById(tenantId)
+                .map(t -> t.getEmail()).orElse(null);
+
         try {
-            UUID tenantId = request.getTenant().getId();
             byte[] certContent = certificateService.getDecryptedCertificateContent(tenantId);
             String certPassword = certificateService.getDecryptedCertificatePassword(tenantId);
 
             NfseEmissaoResult result = govBrNfsePort.emitir(request.getPayload(), certContent, certPassword, ambiente);
 
-            byte[] pdfContent = downloadPdfSafely(result.pdfUrl(), certContent, certPassword);
+            if (result.isAsync()) {
+                request.setGovbrProtocol(result.protocolNumber());
+                request.setGovbrXmlSigned(result.xmlSigned());
+                requestRepository.save(request);
+                log.info("NFS-e enviada ao gov.br em modo assíncrono: requestId={} protocolo={}",
+                        requestId, result.protocolNumber());
+                return;
+            }
 
-            NfseEntity nfse = NfseEntity.builder()
-                    .tenant(request.getTenant())
-                    .request(request)
-                    .nfseNumber(result.nfseNumber())
-                    .verificationCode(result.verificationCode())
-                    .xmlSigned(result.xmlSigned())
-                    .pdfUrl(result.pdfUrl())
-                    .pdfContent(pdfContent)
-                    .ambiente(ambiente)
-                    .issuedAt(OffsetDateTime.now())
-                    .govbrEmissionResponse(result.govbrResponse())
-                    .build();
-            nfseRepository.save(nfse);
-
-            request.setStatus(NfseRequestStatus.ISSUED);
-            requestRepository.save(request);
-
-            log.info("NFS-e emitida: requestId={} nfseNumber={} pdfArmazenado={}",
-                    requestId, result.nfseNumber(), pdfContent != null);
-
-            webhookService.notifyIssued(request, nfse);
+            issueFromResult(request, result, certContent, certPassword);
 
         } catch (Exception e) {
             log.error("Erro ao emitir NFS-e: requestId={}", requestId, e);
             request.setStatus(NfseRequestStatus.ERROR);
             request.setErrorDetail(e.getMessage());
             requestRepository.save(request);
+            webhookService.notifyError(request, e.getMessage());
+            emailService.sendNfseError(tenantEmail, e.getMessage(), requestId);
         }
+    }
+
+    @Transactional
+    public void issueFromResult(NfseRequestEntity request, NfseEmissaoResult result,
+                                byte[] certContent, String certPassword) {
+        String xmlSigned = result.xmlSigned() != null
+                ? result.xmlSigned()
+                : request.getGovbrXmlSigned();
+
+        byte[] pdfContent = downloadPdfSafely(result.pdfUrl(), certContent, certPassword);
+
+        NfseEntity nfse = NfseEntity.builder()
+                .tenant(request.getTenant())
+                .request(request)
+                .nfseNumber(result.nfseNumber())
+                .verificationCode(result.verificationCode())
+                .xmlSigned(xmlSigned)
+                .pdfUrl(result.pdfUrl())
+                .pdfContent(pdfContent)
+                .ambiente(ambiente)
+                .issuedAt(OffsetDateTime.now())
+                .govbrEmissionResponse(result.govbrResponse())
+                .build();
+        nfseRepository.save(nfse);
+
+        request.setStatus(NfseRequestStatus.ISSUED);
+        requestRepository.save(request);
+
+        log.info("NFS-e emitida: requestId={} nfseNumber={} pdfArmazenado={}",
+                request.getId(), result.nfseNumber(), pdfContent != null);
+
+        webhookService.notifyIssued(request, nfse);
+        String email = tenantRepository.findById(request.getTenant().getId())
+                .map(t -> t.getEmail()).orElse(null);
+        emailService.sendNfseIssued(email, result.nfseNumber(), request.getId());
     }
 
     private byte[] downloadPdfSafely(String pdfUrl, byte[] certContent, String certPassword) {

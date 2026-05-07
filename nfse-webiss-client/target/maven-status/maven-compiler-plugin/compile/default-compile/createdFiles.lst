@@ -1,0 +1,9 @@
+br\com\nfse\salvador\xml\SalvadorRpsXmlBuilder.class
+br\com\nfse\saopaulo\xml\SaoPauloRpsXmlBuilder.class
+br\com\nfse\webiss\client\WebIssNfseClient.class
+br\com\nfse\webiss\xml\WebIssRpsXmlBuilder.class
+br\com\nfse\salvador\xml\SalvadorXmlSigningService.class
+br\com\nfse\webiss\xml\WebIssXmlSigningService.class
+br\com\nfse\saopaulo\client\SaoPauloNfseClient.class
+br\com\nfse\salvador\client\SalvadorNfseClient.class
+br\com\nfse\saopaulo\xml\SaoPauloXmlSigningService.class

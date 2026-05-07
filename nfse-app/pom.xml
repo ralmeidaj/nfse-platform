@@ -27,6 +27,10 @@
             <artifactId>nfse-govbr-client</artifactId>
         </dependency>
         <dependency>
+            <groupId>br.com.nfse</groupId>
+            <artifactId>nfse-webiss-client</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>

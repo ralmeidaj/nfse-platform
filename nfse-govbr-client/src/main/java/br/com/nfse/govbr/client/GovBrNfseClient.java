@@ -42,7 +42,7 @@ public class GovBrNfseClient implements GovBrNfsePort {
 
     @Override
     public NfseEmissaoResult emitir(Map<String, Object> payload, byte[] certContent, String certPassword, String ambiente) {
-        Document dps = xmlBuilder.buildDps(payload);
+        Document dps = xmlBuilder.buildDps(payload, ambiente);
         Document dpsSigned = xmlSigningService.sign(dps, certContent, certPassword);
         String xmlSigned = xmlBuilder.toXmlString(dpsSigned);
 

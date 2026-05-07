@@ -33,7 +33,7 @@ public class AbrasafXmlBuilder {
 
     private static final AtomicLong SEQ = new AtomicLong(1);
 
-    public Document buildDps(Map<String, Object> payload) {
+    public Document buildDps(Map<String, Object> payload, String ambiente) {
         try {
             DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
             dbf.setNamespaceAware(true);
@@ -44,7 +44,7 @@ public class AbrasafXmlBuilder {
             dps.setAttribute("versao", "1.00");
             doc.appendChild(dps);
 
-            addInfDps(doc, dps, payload);
+            addInfDps(doc, dps, payload, ambiente);
             return doc;
         } catch (Exception e) {
             throw new IllegalStateException("Erro ao construir XML DPS", e);
@@ -52,7 +52,7 @@ public class AbrasafXmlBuilder {
     }
 
     @SuppressWarnings("unchecked")
-    private void addInfDps(Document doc, Element dps, Map<String, Object> payload) {
+    private void addInfDps(Document doc, Element dps, Map<String, Object> payload, String ambiente) {
         Map<String, Object> prestador = (Map<String, Object>) payload.get("prestador");
         Map<String, Object> tomador   = (Map<String, Object>) payload.get("tomador");
         Map<String, Object> servico   = (Map<String, Object>) payload.get("servico");
@@ -78,7 +78,7 @@ public class AbrasafXmlBuilder {
         dps.appendChild(infDps);
 
         // Exact XSD sequence order (based on official schema examples)
-        addText(doc, infDps, "tpAmb", "2"); // 1=Produção, 2=Homologação
+        addText(doc, infDps, "tpAmb", "PRODUCAO".equalsIgnoreCase(ambiente) ? "1" : "2");
 
         addText(doc, infDps, "dhEmi", DT_FMT.format(now.atZone(ZoneId.of("America/Sao_Paulo"))));
         addText(doc, infDps, "verAplic", "nfse-platform-1.0");
@@ -94,9 +94,10 @@ public class AbrasafXmlBuilder {
             Element prest = createElement(doc, infDps, "prest");
             addText(doc, prest, "CNPJ", (String) prestador.get("cnpj"));
             Element regTrib = createElement(doc, prest, "regTrib");
-            String opSimpNac = prestador.getOrDefault("opSimpNac", "1").toString();
-            addText(doc, regTrib, "opSimpNac", opSimpNac);
-            addText(doc, regTrib, "regEspTrib", "0");
+            String opSimpNac  = prestador.getOrDefault("opSimpNac",  "1").toString();
+            String regEspTrib = prestador.getOrDefault("regEspTrib", "0").toString();
+            addText(doc, regTrib, "opSimpNac",  opSimpNac);
+            addText(doc, regTrib, "regEspTrib", regEspTrib);
         }
 
         // <toma>
@@ -134,11 +135,14 @@ public class AbrasafXmlBuilder {
             Element vServPrest = createElement(doc, valores, "vServPrest");
             addText(doc, vServPrest, "vServ", vServ.toPlainString());
 
+            String regEspTrib = prestador != null ? prestador.getOrDefault("regEspTrib", "0").toString() : "0";
             Element trib = createElement(doc, valores, "trib");
             Element tribMun = createElement(doc, trib, "tribMun");
             addText(doc, tribMun, "tribISSQN", "1");
             addText(doc, tribMun, "tpRetISSQN", "1");
-            addText(doc, tribMun, "pAliq", aliq.toPlainString());
+            if ("0".equals(regEspTrib)) {
+                addText(doc, tribMun, "pAliq", aliq.toPlainString());
+            }
 
             Element tribFed = createElement(doc, trib, "tribFed");
             Element piscofins = createElement(doc, tribFed, "piscofins");

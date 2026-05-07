@@ -19,6 +19,7 @@ br\com\nfse\persistence\service\NfseScheduleProcessor.class
 br\com\nfse\persistence\repository\NfseScheduleExecucaoRepository.class
 br\com\nfse\persistence\entity\NfseRequestEntity$NfseRequestEntityBuilder.class
 br\com\nfse\persistence\repository\NfseRepository.class
+br\com\nfse\persistence\service\NfseProcessor$LoteEmissor.class
 br\com\nfse\persistence\service\NfseScheduleService.class
 br\com\nfse\persistence\entity\CertificateEntity$CertificateEntityBuilder.class
 br\com\nfse\persistence\entity\NfseScheduleItemEntity.class
@@ -37,4 +38,5 @@ br\com\nfse\persistence\entity\NfseScheduleEntity$NfseScheduleEntityBuilder.clas
 br\com\nfse\persistence\repository\AuditLogRepository.class
 br\com\nfse\persistence\repository\NfseScheduleItemRepository.class
 br\com\nfse\persistence\entity\NfseScheduleEntity.class
+br\com\nfse\persistence\service\NfseProcessor$1.class
 br\com\nfse\persistence\entity\NfseScheduleItemStatus.class

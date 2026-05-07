@@ -15,10 +15,14 @@ C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\m
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\TenantDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateScheduleRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateTenantRequest.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\enums\TipoIntegracao.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\exception\NfseException.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\exception\PdfUnavailableException.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\exception\ResourceNotFoundException.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\port\GovBrNfsePort.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\port\SalvadorNfsePort.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\port\SaoPauloNfsePort.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\port\WebIssNfsePort.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\service\CertificateEncryptionService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\service\CertificateService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\service\NfseProcessor.java

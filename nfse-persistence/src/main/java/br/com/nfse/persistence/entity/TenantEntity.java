@@ -1,5 +1,6 @@
 package br.com.nfse.persistence.entity;
 
+import br.com.nfse.core.enums.TipoIntegracao;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -65,12 +66,26 @@ public class TenantEntity {
     @Column(name = "op_simples_nacional", length = 1)
     private String opSimpNac;
 
+    @Column(name = "tipo_integracao", nullable = false, length = 30)
+    @Enumerated(EnumType.STRING)
+    private TipoIntegracao tipoIntegracao;
+
+    @Column(name = "inscricao_municipal", length = 20)
+    private String inscricaoMunicipal;
+
+    @Column(name = "webiss_url_homologacao", length = 255)
+    private String webissUrlHomologacao;
+
+    @Column(name = "webiss_url_producao", length = 255)
+    private String webissUrlProducao;
+
     @PrePersist
     void prePersist() {
         createdAt = OffsetDateTime.now();
         updatedAt = createdAt;
         if (status == null) status = TenantStatus.ACTIVE;
         if (plan == null) plan = "BASIC";
+        if (tipoIntegracao == null) tipoIntegracao = TipoIntegracao.PORTAL_NACIONAL;
     }
 
     @PreUpdate

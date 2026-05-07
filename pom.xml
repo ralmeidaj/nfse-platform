@@ -21,6 +21,7 @@
         <module>nfse-core</module>
         <module>nfse-persistence</module>
         <module>nfse-govbr-client</module>
+        <module>nfse-webiss-client</module>
         <module>nfse-api</module>
         <module>nfse-app</module>
     </modules>
@@ -51,6 +52,11 @@
             <dependency>
                 <groupId>br.com.nfse</groupId>
                 <artifactId>nfse-govbr-client</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>br.com.nfse</groupId>
+                <artifactId>nfse-webiss-client</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

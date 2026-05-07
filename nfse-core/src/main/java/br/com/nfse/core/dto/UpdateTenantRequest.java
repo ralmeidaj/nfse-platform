@@ -29,5 +29,16 @@ public record UpdateTenantRequest(
         String codigoMunicipio,
 
         @jakarta.validation.constraints.Pattern(regexp = "[123]", message = "opSimpNac deve ser 1, 2 ou 3")
-        String opSimpNac
+        String opSimpNac,
+
+        String tipoIntegracao,
+
+        @jakarta.validation.constraints.Size(max = 20)
+        String inscricaoMunicipal,
+
+        @jakarta.validation.constraints.Size(max = 255)
+        String webissUrlHomologacao,
+
+        @jakarta.validation.constraints.Size(max = 255)
+        String webissUrlProducao
 ) {}

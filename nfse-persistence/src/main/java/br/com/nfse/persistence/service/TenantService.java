@@ -4,6 +4,7 @@ import br.com.nfse.core.dto.CreateTenantRequest;
 import br.com.nfse.core.dto.CreateTenantResponse;
 import br.com.nfse.core.dto.TenantDto;
 import br.com.nfse.core.dto.UpdateTenantRequest;
+import br.com.nfse.core.enums.TipoIntegracao;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import br.com.nfse.core.exception.NfseException;
@@ -46,6 +47,10 @@ public class TenantService {
                 .email(request.email())
                 .codigoMunicipio(request.codigoMunicipio())
                 .opSimpNac(request.opSimpNac() != null ? request.opSimpNac() : "1")
+                .tipoIntegracao(parseTipoIntegracao(request.tipoIntegracao()))
+                .inscricaoMunicipal(request.inscricaoMunicipal())
+                .webissUrlHomologacao(request.webissUrlHomologacao())
+                .webissUrlProducao(request.webissUrlProducao())
                 .apiKeyHash(hashApiKey(rawApiKey))
                 .plan(request.plan() != null ? request.plan() : "BASIC")
                 .status(TenantStatus.ACTIVE)
@@ -80,6 +85,10 @@ public class TenantService {
         entity.setEmail(request.email());
         entity.setCodigoMunicipio(request.codigoMunicipio());
         entity.setOpSimpNac(request.opSimpNac() != null ? request.opSimpNac() : "1");
+        entity.setTipoIntegracao(parseTipoIntegracao(request.tipoIntegracao()));
+        entity.setInscricaoMunicipal(request.inscricaoMunicipal());
+        entity.setWebissUrlHomologacao(request.webissUrlHomologacao());
+        entity.setWebissUrlProducao(request.webissUrlProducao());
         entity.setPlan(request.plan());
         entity.setStatus(TenantStatus.valueOf(request.status()));
         entity.setUsername(request.username());
@@ -161,9 +170,18 @@ public class TenantService {
     }
 
     private TenantDto toDto(TenantEntity e) {
+        TipoIntegracao ti = e.getTipoIntegracao() != null ? e.getTipoIntegracao() : TipoIntegracao.PORTAL_NACIONAL;
         return new TenantDto(e.getId(), e.getName(), e.getCnpj(),
                 e.getStatus().name(), e.getPlan(), e.getCreatedAt(), e.getWebhookUrl(),
                 e.getUsername(), e.getNomeFantasia(), e.getEmail(), e.getCodigoMunicipio(),
-                e.getOpSimpNac() != null ? e.getOpSimpNac() : "1");
+                e.getOpSimpNac() != null ? e.getOpSimpNac() : "1",
+                ti.name(), e.getInscricaoMunicipal(),
+                e.getWebissUrlHomologacao(), e.getWebissUrlProducao());
+    }
+
+    private TipoIntegracao parseTipoIntegracao(String value) {
+        if (value == null) return TipoIntegracao.PORTAL_NACIONAL;
+        try { return TipoIntegracao.valueOf(value); }
+        catch (IllegalArgumentException ex) { return TipoIntegracao.PORTAL_NACIONAL; }
     }
 }

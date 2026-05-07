@@ -15,5 +15,9 @@ public record TenantDto(
         String nomeFantasia,
         String email,
         String codigoMunicipio,
-        String opSimpNac
+        String opSimpNac,
+        String tipoIntegracao,
+        String inscricaoMunicipal,
+        String webissUrlHomologacao,
+        String webissUrlProducao
 ) {}

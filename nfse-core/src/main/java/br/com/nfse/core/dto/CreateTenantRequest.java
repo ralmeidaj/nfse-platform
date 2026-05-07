@@ -30,5 +30,16 @@ public record CreateTenantRequest(
         String codigoMunicipio,
 
         @Pattern(regexp = "[123]", message = "opSimpNac deve ser 1 (Simples Nacional), 2 (Não optante) ou 3 (MEI)")
-        String opSimpNac
+        String opSimpNac,
+
+        String tipoIntegracao,
+
+        @Size(max = 20)
+        String inscricaoMunicipal,
+
+        @Size(max = 255)
+        String webissUrlHomologacao,
+
+        @Size(max = 255)
+        String webissUrlProducao
 ) {}

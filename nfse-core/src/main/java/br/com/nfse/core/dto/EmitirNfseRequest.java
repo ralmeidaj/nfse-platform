@@ -45,7 +45,25 @@ public record EmitirNfseRequest(
             String razaoSocial,
 
             @NotBlank @Size(max = 150)
-            String email
+            String email,
+
+            @Size(max = 9)
+            String cep,
+
+            @Size(max = 125)
+            String logradouro,
+
+            @Size(max = 10)
+            String numero,
+
+            @Size(max = 60)
+            String bairro,
+
+            @Size(max = 9)
+            String codigoMunicipio,
+
+            @Size(max = 2)
+            String uf
     ) {
         public Tomador {
             if ((cnpj == null || cnpj.isBlank()) && (cpf == null || cpf.isBlank())) {
@@ -68,6 +86,9 @@ public record EmitirNfseRequest(
             BigDecimal aliquota,
 
             @NotBlank @Size(max = 9)
-            String codigoMunicipioIncidencia
+            String codigoMunicipioIncidencia,
+
+            @Size(max = 10)
+            String codigoCnae
     ) {}
 }

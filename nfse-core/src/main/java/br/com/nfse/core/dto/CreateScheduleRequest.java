@@ -26,6 +26,7 @@ public record CreateScheduleRequest(
             @NotNull @DecimalMin("0.01") BigDecimal servicoValor,
             @NotNull @DecimalMin("0.00") @DecimalMax("100.00") BigDecimal servicoAliquota,
             @NotBlank @Size(max = 9) String servicoCodigoMunicipioIncidencia,
+            @Size(max = 10) String servicoCnae,
             @Size(max = 100) String externalRef
     ) {}
 }

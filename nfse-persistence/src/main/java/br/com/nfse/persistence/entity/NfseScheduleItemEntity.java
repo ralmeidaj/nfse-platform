@@ -63,6 +63,9 @@ public class NfseScheduleItemEntity {
     @Column(name = "servico_codigo_municipio_incidencia", nullable = false, length = 9)
     private String servicoCodigoMunicipioIncidencia;
 
+    @Column(name = "servico_cnae", length = 10)
+    private String servicoCnae;
+
     @Column(nullable = false)
     @Builder.Default
     private boolean ativo = true;

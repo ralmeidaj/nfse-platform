@@ -4,14 +4,18 @@ import br.com.nfse.core.dto.CancelNfseRequest;
 import br.com.nfse.core.dto.EmitirNfseRequest;
 import br.com.nfse.core.dto.NfseDto;
 import br.com.nfse.core.dto.NfseRequestDto;
+import br.com.nfse.core.enums.TipoIntegracao;
 import br.com.nfse.core.exception.NfseException;
 import br.com.nfse.core.exception.PdfUnavailableException;
 import br.com.nfse.core.exception.ResourceNotFoundException;
 import br.com.nfse.core.port.GovBrNfsePort;
+import br.com.nfse.core.port.WebIssNfsePort;
+import br.com.nfse.persistence.entity.MunicipioConfigEntity;
 import br.com.nfse.persistence.entity.NfseEntity;
 import br.com.nfse.persistence.entity.NfseRequestEntity;
 import br.com.nfse.persistence.entity.NfseRequestStatus;
 import br.com.nfse.persistence.entity.TenantEntity;
+import br.com.nfse.persistence.repository.MunicipioConfigRepository;
 import br.com.nfse.persistence.repository.NfseRepository;
 import br.com.nfse.persistence.repository.NfseRequestRepository;
 import br.com.nfse.persistence.repository.TenantRepository;
@@ -25,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -34,9 +39,11 @@ public class NfseRequestService {
     private final NfseRequestRepository requestRepository;
     private final NfseRepository nfseRepository;
     private final TenantRepository tenantRepository;
+    private final MunicipioConfigRepository municipioConfigRepository;
     private final NfseProcessor nfseProcessor;
     private final CertificateService certificateService;
     private final GovBrNfsePort govBrNfsePort;
+    private final Optional<WebIssNfsePort> webIssNfsePort;
     private final ObjectMapper objectMapper;
     private final EmailService emailService;
 
@@ -84,6 +91,9 @@ public class NfseRequestService {
         var nfse = nfseRepository.findByRequestId(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nfse", requestId.toString()));
 
+        TenantEntity tenant = tenantRepository.findById(tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tenant", tenantId.toString()));
+
         @SuppressWarnings("unchecked")
         String cnpjPrestador = (String) ((Map<String, Object>)
                 request.getPayload().get("prestador")).get("cnpj");
@@ -91,15 +101,38 @@ public class NfseRequestService {
         byte[] certContent = certificateService.getDecryptedCertificateContent(tenantId);
         String certPassword = certificateService.getDecryptedCertificatePassword(tenantId);
 
-        GovBrNfsePort.NfseCancelamentoResult cancelResult = govBrNfsePort.cancelar(
-                nfse.getNfseNumber(), cnpjPrestador,
-                cancelRequest.motivo(), certContent, certPassword, ambiente);
+        MunicipioConfigEntity munConfig = tenant.getCodigoMunicipio() != null
+                ? municipioConfigRepository.findByCodigoIbge(tenant.getCodigoMunicipio()).orElse(null)
+                : null;
+        TipoIntegracao tipo = munConfig != null ? munConfig.getTipoIntegracao() : TipoIntegracao.PORTAL_NACIONAL;
+
+        String xmlEnviado;
+        String rawResponse;
+
+        if (tipo == TipoIntegracao.WEBISS) {
+            WebIssNfsePort port = webIssNfsePort
+                    .orElseThrow(() -> new IllegalStateException("WebISS client não disponível"));
+            String wsUrl = "PRODUCAO".equalsIgnoreCase(ambiente)
+                    ? munConfig.getUrlProducao() : munConfig.getUrlHomologacao();
+            WebIssNfsePort.WebIssCancelamentoResult r = port.cancelar(
+                    nfse.getNfseNumber(), cnpjPrestador,
+                    tenant.getInscricaoMunicipal(), tenant.getCodigoMunicipio(),
+                    certContent, certPassword, wsUrl);
+            xmlEnviado = r.xmlEnviado();
+            rawResponse = r.rawResponse();
+        } else {
+            GovBrNfsePort.NfseCancelamentoResult r = govBrNfsePort.cancelar(
+                    nfse.getNfseNumber(), cnpjPrestador,
+                    cancelRequest.motivo(), certContent, certPassword, ambiente);
+            xmlEnviado = r.cancellationXmlSigned();
+            rawResponse = r.govbrResponse();
+        }
 
         OffsetDateTime now = OffsetDateTime.now();
         nfse.setCancelledAt(now);
         nfse.setCancellationMotivo(cancelRequest.motivo());
-        nfse.setCancellationXmlSigned(cancelResult.cancellationXmlSigned());
-        nfse.setGovbrCancellationResponse(cancelResult.govbrResponse());
+        nfse.setCancellationXmlSigned(xmlEnviado);
+        nfse.setGovbrCancellationResponse(rawResponse);
         nfseRepository.save(nfse);
 
         request.setStatus(NfseRequestStatus.CANCELLED);

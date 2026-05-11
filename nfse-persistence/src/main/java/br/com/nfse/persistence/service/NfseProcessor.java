@@ -6,10 +6,12 @@ import br.com.nfse.core.port.GovBrNfsePort.NfseEmissaoResult;
 import br.com.nfse.core.port.SalvadorNfsePort;
 import br.com.nfse.core.port.SaoPauloNfsePort;
 import br.com.nfse.core.port.WebIssNfsePort;
+import br.com.nfse.persistence.entity.MunicipioConfigEntity;
 import br.com.nfse.persistence.entity.NfseEntity;
 import br.com.nfse.persistence.entity.NfseRequestEntity;
 import br.com.nfse.persistence.entity.NfseRequestStatus;
 import br.com.nfse.persistence.entity.TenantEntity;
+import br.com.nfse.persistence.repository.MunicipioConfigRepository;
 import br.com.nfse.persistence.repository.NfseRepository;
 import br.com.nfse.persistence.repository.NfseRequestRepository;
 import br.com.nfse.persistence.repository.TenantRepository;
@@ -38,6 +40,7 @@ public class NfseProcessor {
     private final NfseRequestRepository requestRepository;
     private final NfseRepository nfseRepository;
     private final TenantRepository tenantRepository;
+    private final MunicipioConfigRepository municipioConfigRepository;
     private final CertificateService certificateService;
     private final GovBrNfsePort govBrNfsePort;
     private final Optional<WebIssNfsePort> webIssNfsePort;
@@ -60,7 +63,6 @@ public class NfseProcessor {
         pending.forEach(r -> processSingle(r.getId()));
     }
 
-    /** Polls PROCESSING requests for Salvador (ABRASF_MUNICIPAL) and São Paulo (SAO_PAULO). */
     @Scheduled(fixedDelayString = "${nfse.processor.municipal-poll-delay-ms:30000}")
     @Transactional
     public void pollMunicipalProtocols() {
@@ -72,13 +74,15 @@ public class NfseProcessor {
             TenantEntity tenant = tenantRepository.findById(tid).orElse(null);
             if (tenant == null) continue;
 
-            TipoIntegracao tipo = tenant.getTipoIntegracao();
+            MunicipioConfigEntity munConfig = resolveMunicipioConfig(tenant);
+            TipoIntegracao tipo = munConfig != null ? munConfig.getTipoIntegracao() : TipoIntegracao.PORTAL_NACIONAL;
+
             if (tipo != TipoIntegracao.ABRASF_MUNICIPAL && tipo != TipoIntegracao.SAO_PAULO) continue;
 
             try {
                 byte[] cert     = certificateService.getDecryptedCertificateContent(tid);
                 String certPass = certificateService.getDecryptedCertificatePassword(tid);
-                String wsBase   = resolveWsBaseUrl(tenant);
+                String wsBase   = resolveWsBaseUrl(munConfig);
                 long rpsNumero  = deriveRpsNumero(request.getId());
                 String protocolo = request.getGovbrProtocol();
 
@@ -139,22 +143,23 @@ public class NfseProcessor {
             byte[] cert     = certificateService.getDecryptedCertificateContent(tenantId);
             String certPass = certificateService.getDecryptedCertificatePassword(tenantId);
             Map<String, Object> payload = enrichPayload(request.getPayload(), tenant);
-            TipoIntegracao tipo = tenant.getTipoIntegracao() != null
-                    ? tenant.getTipoIntegracao() : TipoIntegracao.PORTAL_NACIONAL;
+
+            MunicipioConfigEntity munConfig = resolveMunicipioConfig(tenant);
+            TipoIntegracao tipo = munConfig != null ? munConfig.getTipoIntegracao() : TipoIntegracao.PORTAL_NACIONAL;
 
             switch (tipo) {
                 case WEBISS -> {
-                    NfseEmissaoResult result = emitirWebIss(request, tenant, payload, cert, certPass);
+                    NfseEmissaoResult result = emitirWebIss(request, tenant, munConfig, payload, cert, certPass);
                     issueFromResult(request, result, cert, certPass);
                 }
                 case ABRASF_MUNICIPAL -> {
                     SalvadorNfsePort sal = salvadorNfsePort.orElseThrow(() -> noClient("Salvador"));
-                    emitirMunicipalAsync(request, tenant, payload, cert, certPass,
+                    emitirMunicipalAsync(request, tenant, munConfig, payload, cert, certPass,
                             sal::emitirLote, "Salvador");
                 }
                 case SAO_PAULO -> {
                     SaoPauloNfsePort sp = saoPauloNfsePort.orElseThrow(() -> noClient("São Paulo"));
-                    emitirMunicipalAsync(request, tenant, payload, cert, certPass,
+                    emitirMunicipalAsync(request, tenant, munConfig, payload, cert, certPass,
                             sp::emitirLote, "São Paulo");
                 }
                 default -> {
@@ -184,27 +189,28 @@ public class NfseProcessor {
     // ── emissão ──────────────────────────────────────────────────────────────
 
     private NfseEmissaoResult emitirWebIss(NfseRequestEntity request, TenantEntity tenant,
+                                           MunicipioConfigEntity munConfig,
                                            Map<String, Object> payload,
                                            byte[] cert, String certPass) {
         WebIssNfsePort port = webIssNfsePort.orElseThrow(() -> noClient("WebISS"));
-        String wsUrl = requireWsUrl(tenant);
+        String wsUrl = requireWsUrl(munConfig);
         long rpsNumero = deriveRpsNumero(request.getId());
         log.info("Emitindo NFS-e via WebISS: tenantId={} rpsNumero={}", tenant.getId(), rpsNumero);
         WebIssNfsePort.WebIssEmissaoResult r = port.emitir(payload, rpsNumero, cert, certPass, wsUrl);
         return NfseEmissaoResult.sync(r.nfseNumber(), r.codigoVerificacao(), r.xmlEnviado(), null, r.rawResponse());
     }
 
-    /** Shared async-lote dispatch for Salvador and São Paulo. */
     private interface LoteEmissor {
         String emitirLote(Map<String, Object> payload, long rpsNumero,
                           byte[] cert, String certPass, String wsBase);
     }
 
     private void emitirMunicipalAsync(NfseRequestEntity request, TenantEntity tenant,
+                                      MunicipioConfigEntity munConfig,
                                       Map<String, Object> payload,
                                       byte[] cert, String certPass,
                                       LoteEmissor emissor, String nome) {
-        String wsBase  = requireWsUrl(tenant);
+        String wsBase  = requireWsUrl(munConfig);
         long rpsNumero = deriveRpsNumero(request.getId());
         log.info("Emitindo NFS-e via {}: tenantId={} rpsNumero={}", nome, tenant.getId(), rpsNumero);
         String protocolo = emissor.emitirLote(payload, rpsNumero, cert, certPass, wsBase);
@@ -291,16 +297,24 @@ public class NfseProcessor {
         }
     }
 
-    private String resolveWsBaseUrl(TenantEntity tenant) {
-        return "PRODUCAO".equalsIgnoreCase(ambiente)
-                ? tenant.getWebissUrlProducao()
-                : tenant.getWebissUrlHomologacao();
+    private MunicipioConfigEntity resolveMunicipioConfig(TenantEntity tenant) {
+        String codigo = tenant.getCodigoMunicipio();
+        if (codigo == null || codigo.isBlank()) return null;
+        return municipioConfigRepository.findByCodigoIbge(codigo).orElse(null);
     }
 
-    private String requireWsUrl(TenantEntity tenant) {
-        String url = resolveWsBaseUrl(tenant);
+    private String resolveWsBaseUrl(MunicipioConfigEntity munConfig) {
+        if (munConfig == null) return null;
+        return "PRODUCAO".equalsIgnoreCase(ambiente)
+                ? munConfig.getUrlProducao()
+                : munConfig.getUrlHomologacao();
+    }
+
+    private String requireWsUrl(MunicipioConfigEntity munConfig) {
+        String url = resolveWsBaseUrl(munConfig);
         if (url == null || url.isBlank()) {
-            throw new IllegalStateException("URL do município não configurada para o tenant: ambiente=" + ambiente);
+            throw new IllegalStateException(
+                    "URL do município não configurada. Configure em Admin > Municípios. ambiente=" + ambiente);
         }
         return url;
     }

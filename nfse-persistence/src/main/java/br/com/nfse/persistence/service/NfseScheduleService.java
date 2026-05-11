@@ -104,6 +104,7 @@ public class NfseScheduleService {
         item.setServicoValor(request.servicoValor());
         item.setServicoAliquota(request.servicoAliquota());
         item.setServicoCodigoMunicipioIncidencia(request.servicoCodigoMunicipioIncidencia());
+        item.setServicoCnae(request.servicoCnae());
         item.setExternalRef(request.externalRef());
 
         return toItemDto(itemRepository.save(item));
@@ -158,6 +159,7 @@ public class NfseScheduleService {
                 .servicoValor(req.servicoValor())
                 .servicoAliquota(req.servicoAliquota())
                 .servicoCodigoMunicipioIncidencia(req.servicoCodigoMunicipioIncidencia())
+                .servicoCnae(req.servicoCnae())
                 .externalRef(req.externalRef())
                 .build();
     }
@@ -188,6 +190,7 @@ public class NfseScheduleService {
                 i.getTomadorCnpj(), i.getTomadorCpf(), i.getTomadorRazaoSocial(), i.getTomadorEmail(),
                 i.getServicoCodigo(), i.getServicoDiscriminacao(),
                 i.getServicoValor(), i.getServicoAliquota(), i.getServicoCodigoMunicipioIncidencia(),
+                i.getServicoCnae(),
                 i.isAtivo(), i.getStatusCiclo().name(), i.getTentativasCiclo(),
                 i.getNfseRequestId(), i.getExternalRef(), i.getCreatedAt());
     }

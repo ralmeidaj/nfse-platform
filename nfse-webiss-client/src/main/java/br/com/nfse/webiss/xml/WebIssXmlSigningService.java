@@ -22,6 +22,15 @@ import java.util.List;
 public class WebIssXmlSigningService {
 
     public Document sign(Document doc, byte[] pkcs12Bytes, String password) {
+        return sign(doc, "InfDeclaracaoPrestacaoServico", "Rps", pkcs12Bytes, password);
+    }
+
+    public Document signCancelamento(Document doc, byte[] pkcs12Bytes, String password) {
+        return sign(doc, "InfPedidoCancelamento", "Pedido", pkcs12Bytes, password);
+    }
+
+    private Document sign(Document doc, String infElementName, String signatureParentName,
+                          byte[] pkcs12Bytes, String password) {
         try {
             KeyStore ks = KeyStore.getInstance("PKCS12");
             ks.load(new ByteArrayInputStream(pkcs12Bytes), password.toCharArray());
@@ -33,16 +42,16 @@ public class WebIssXmlSigningService {
             XMLSignatureFactory fac = XMLSignatureFactory.getInstance("DOM");
 
             Element infEl = (Element) doc.getDocumentElement()
-                    .getElementsByTagNameNS("*", "InfDeclaracaoPrestacaoServico").item(0);
+                    .getElementsByTagNameNS("*", infElementName).item(0);
             if (infEl == null) {
-                throw new IllegalStateException("Elemento InfDeclaracaoPrestacaoServico não encontrado no XML");
+                throw new IllegalStateException("Elemento " + infElementName + " não encontrado no XML");
             }
             String refUri = "#" + infEl.getAttribute("Id");
             infEl.setIdAttribute("Id", true);
 
             Reference ref = fac.newReference(
                     refUri,
-                    fac.newDigestMethod(DigestMethod.SHA256, null),
+                    fac.newDigestMethod(DigestMethod.SHA1, null),
                     List.of(fac.newTransform(Transform.ENVELOPED, (TransformParameterSpec) null)),
                     null,
                     null
@@ -50,7 +59,7 @@ public class WebIssXmlSigningService {
 
             SignedInfo si = fac.newSignedInfo(
                     fac.newCanonicalizationMethod(CanonicalizationMethod.INCLUSIVE, (C14NMethodParameterSpec) null),
-                    fac.newSignatureMethod("http://www.w3.org/2001/04/xmldsig-more#rsa-sha256", null),
+                    fac.newSignatureMethod(SignatureMethod.RSA_SHA1, null),
                     Collections.singletonList(ref)
             );
 
@@ -58,7 +67,15 @@ public class WebIssXmlSigningService {
             X509Data x509Data = kif.newX509Data(Collections.singletonList(cert));
             KeyInfo ki = kif.newKeyInfo(Collections.singletonList(x509Data));
 
-            DOMSignContext dsc = new DOMSignContext(privateKey, doc.getDocumentElement());
+            Element sigParent;
+            if (signatureParentName != null) {
+                sigParent = (Element) doc.getDocumentElement()
+                        .getElementsByTagNameNS("*", signatureParentName).item(0);
+            } else {
+                sigParent = doc.getDocumentElement();
+            }
+
+            DOMSignContext dsc = new DOMSignContext(privateKey, sigParent);
             fac.newXMLSignature(si, ki).sign(dsc);
 
             return doc;

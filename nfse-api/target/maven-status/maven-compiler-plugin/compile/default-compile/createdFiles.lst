@@ -1,7 +1,9 @@
+br\com\nfse\api\controller\MunicipioConfigController.class
 br\com\nfse\api\controller\TenantProfileController.class
 br\com\nfse\api\controller\NfseScheduleController.class
 br\com\nfse\api\security\ApiKeyAuthFilter.class
 br\com\nfse\api\controller\DiagnosticoController.class
+br\com\nfse\api\controller\TipoIntegracaoConfigController.class
 br\com\nfse\api\security\AdminImpersonationFilter.class
 br\com\nfse\api\controller\MunicipioController.class
 br\com\nfse\api\controller\TenantController.class

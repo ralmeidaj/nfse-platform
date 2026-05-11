@@ -1,5 +1,6 @@
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\AuditLogEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\CertificateEntity.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\MunicipioConfigEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\NfseEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\NfseRequestEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\NfseRequestStatus.java
@@ -9,18 +10,22 @@ C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistenc
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\NfseScheduleItemStatus.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\TenantEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\TenantStatus.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\TipoIntegracaoConfigEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\entity\WebhookLogEntity.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\AuditLogRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\CertificateRepository.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\MunicipioConfigRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\NfseRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\NfseRequestRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\NfseScheduleExecucaoRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\NfseScheduleItemRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\NfseScheduleRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\TenantRepository.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\TipoIntegracaoConfigRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\repository\WebhookLogRepository.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\CertificateService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\EmailService.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\MunicipioConfigService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\MunicipioService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\NfseProcessor.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\NfseRequestService.java
@@ -28,4 +33,5 @@ C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistenc
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\NfseScheduleService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\NfseStatusChecker.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\TenantService.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\TipoIntegracaoConfigService.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-persistence\src\main\java\br\com\nfse\persistence\service\WebhookService.java

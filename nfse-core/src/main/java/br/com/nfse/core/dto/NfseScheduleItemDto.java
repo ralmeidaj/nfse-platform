@@ -19,6 +19,7 @@ public record NfseScheduleItemDto(
         BigDecimal servicoValor,
         BigDecimal servicoAliquota,
         String servicoCodigoMunicipioIncidencia,
+        String servicoCnae,
         boolean ativo,
         String statusCiclo,
         int tentativasCiclo,

@@ -1,11 +1,14 @@
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CancelNfseRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CertificateInfoDto.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CreateMunicipioConfigRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CreateScheduleRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CreateTenantRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CreateTenantResponse.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\CreateTipoIntegracaoConfigRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\EmitirNfseRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\LoginRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\LoginResponse.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\MunicipioConfigDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\MunicipioDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\NfseDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\NfseRequestDto.java
@@ -13,8 +16,11 @@ C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\m
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\NfseScheduleExecucaoDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\NfseScheduleItemDto.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\TenantDto.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\TipoIntegracaoConfigDto.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateMunicipioConfigRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateScheduleRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateTenantRequest.java
+C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\dto\UpdateTipoIntegracaoConfigRequest.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\enums\TipoIntegracao.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\exception\NfseException.java
 C:\Users\raimundo.araujo\Documents\Projetos\Estudo\nfse-platform\nfse-core\src\main\java\br\com\nfse\core\exception\PdfUnavailableException.java

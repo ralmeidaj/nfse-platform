@@ -159,13 +159,15 @@ public class NfseScheduleProcessor {
                         item.getTomadorCnpj(),
                         item.getTomadorCpf(),
                         item.getTomadorRazaoSocial(),
-                        item.getTomadorEmail()),
+                        item.getTomadorEmail(),
+                        null, null, null, null, null, null),
                 new EmitirNfseRequest.Servico(
                         item.getServicoCodigo(),
                         item.getServicoDiscriminacao(),
                         item.getServicoValor(),
                         item.getServicoAliquota(),
-                        item.getServicoCodigoMunicipioIncidencia())
+                        item.getServicoCodigoMunicipioIncidencia(),
+                        item.getServicoCnae())
         );
     }
 
